@@ -1,7 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import {
   Alert,
-  FlatList,
   Modal,
   Pressable,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { useVocab } from '../context/VocabProvider';
@@ -18,7 +18,7 @@ import { Deck } from '../types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Decks'>;
 
 export function DecksScreen({ navigation }: Props) {
-  const { decks, addDeck, deleteDeck, getDeckStats } = useVocab();
+  const { decks, addDeck, deleteDeck, reorderDecks, getDeckStats } = useVocab();
   const [modalVisible, setModalVisible] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -56,13 +56,13 @@ export function DecksScreen({ navigation }: Props) {
     );
   };
 
-  const renderDeck = ({ item }: { item: Deck }) => {
+  const renderDeck = ({ item, drag, isActive }: RenderItemParams<Deck>) => {
     const stats = getDeckStats(item.id);
     return (
       <Pressable
-        style={styles.deckCard}
+        style={[styles.deckCard, isActive && styles.deckCardActive]}
         onPress={() => navigation.navigate('DeckDetail', { deckId: item.id })}
-        onLongPress={() => confirmDeleteDeck(item)}
+        onLongPress={drag}
       >
         <View style={{ flex: 1 }}>
           <Text style={styles.deckName}>{item.name}</Text>
@@ -78,16 +78,21 @@ export function DecksScreen({ navigation }: Props) {
             <Text style={styles.dueBadgeText}>{stats.incorrect} to revise</Text>
           </View>
         )}
+        <Pressable style={styles.deleteButton} hitSlop={10} onPress={() => confirmDeleteDeck(item)}>
+          <Text style={styles.deleteButtonText}>✕</Text>
+        </Pressable>
       </Pressable>
     );
   };
 
   return (
     <View style={styles.container}>
-      <FlatList
+      {decks.length > 1 && <Text style={styles.hint}>Long-press a deck to reorder</Text>}
+      <DraggableFlatList
         data={decks}
         keyExtractor={(d) => d.id}
         renderItem={renderDeck}
+        onDragEnd={({ data }) => reorderDecks(data)}
         contentContainerStyle={
           decks.length === 0 ? styles.emptyContainer : styles.listContent
         }
@@ -144,6 +149,12 @@ export function DecksScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
+  hint: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: colors.textMuted,
+    paddingTop: spacing.sm,
+  },
   listContent: { padding: spacing.md, gap: spacing.sm },
   emptyContainer: { flex: 1 },
   empty: {
@@ -172,6 +183,11 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 1,
   },
+  deckCardActive: {
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 6,
+  },
   deckName: { fontSize: 17, fontWeight: '700', color: colors.text },
   deckDescription: { marginTop: 2, fontSize: 13, color: colors.textMuted },
   deckMeta: { marginTop: spacing.xs, fontSize: 12, color: colors.textMuted },
@@ -182,6 +198,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   dueBadgeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  deleteButton: {
+    marginLeft: spacing.sm,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteButtonText: { color: colors.textMuted, fontSize: 16, fontWeight: '600' },
   fab: {
     position: 'absolute',
     right: spacing.lg,

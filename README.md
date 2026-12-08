@@ -17,11 +17,14 @@ A mobile app (iOS + Android) for memorizing vocabulary, built with Expo
   guess word" mode, the speaker only appears once you've revealed the word.
 - **Revise wrong answers** — every card marked wrong is tracked, so you can
   run a focused session on just those later, from the deck screen.
+- **Reordering** — long-press a deck on the deck list to drag it into a new
+  position. Within a deck, drag a card's ☰ handle to reorder it (this is
+  separate from the multi-select long-press, so the two don't conflict).
 - **Multi-select** — long-press a card to select it, then tap more cards to
   add to the selection; a toolbar lets you copy, move, or delete all
   selected cards at once. Copy/move are also available for a single card
-  from its edit screen. Handy for curating a separate deck to share with
-  someone else.
+  from its edit screen, or while actively studying it. Handy for curating a
+  separate deck to share with someone else.
 - **Backup & transfer** — export your whole vocabulary, or just one deck, to
   a file, then import it on another phone (or send it to someone else) to
   bring vocabulary across without an account. No backend, no cloud — just a

@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList, StudyDirection } from '../navigation/types';
 import { useVocab } from '../context/VocabProvider';
@@ -19,8 +20,15 @@ const STATUS_COLOR: Record<Card['status'], string> = {
 
 export function DeckDetailScreen({ route, navigation }: Props) {
   const { deckId } = route.params;
-  const { decks, getCardsForDeck, deleteCards, copyCardsToDeck, moveCardsToDeck, getDeckStats } =
-    useVocab();
+  const {
+    decks,
+    getCardsForDeck,
+    deleteCards,
+    copyCardsToDeck,
+    moveCardsToDeck,
+    reorderCardsInDeck,
+    getDeckStats,
+  } = useVocab();
   const deck = decks.find((d) => d.id === deckId);
   const cards = getCardsForDeck(deckId);
   const stats = getDeckStats(deckId);
@@ -110,11 +118,11 @@ export function DeckDetailScreen({ route, navigation }: Props) {
     });
   }, [navigation, deck, cards, exporting]);
 
-  const renderCard = ({ item }: { item: Card }) => {
+  const renderCard = ({ item, drag, isActive }: RenderItemParams<Card>) => {
     const isSelected = selectedIds.has(item.id);
     return (
       <Pressable
-        style={[styles.cardRow, isSelected && styles.cardRowSelected]}
+        style={[styles.cardRow, isSelected && styles.cardRowSelected, isActive && styles.cardRowActive]}
         onPress={() => handleCardPress(item)}
         onLongPress={() => toggleSelect(item.id)}
       >
@@ -128,7 +136,12 @@ export function DeckDetailScreen({ route, navigation }: Props) {
           <Text style={styles.translation}>{item.translation}</Text>
         </View>
         {!selecting && (
-          <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[item.status] }]} />
+          <>
+            <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[item.status] }]} />
+            <Pressable style={styles.dragHandle} hitSlop={10} onPressIn={drag}>
+              <Text style={styles.dragHandleText}>☰</Text>
+            </Pressable>
+          </>
         )}
       </Pressable>
     );
@@ -234,13 +247,14 @@ export function DeckDetailScreen({ route, navigation }: Props) {
               {stats.incorrect === 0 ? 'Nothing to revise' : `Revise wrong answers (${stats.incorrect})`}
             </Text>
           </Pressable>
-          <Text style={styles.hint}>Long-press a card to select multiple</Text>
+          <Text style={styles.hint}>Long-press a card to select multiple, or drag ☰ to reorder</Text>
         </View>
       )}
-      <FlatList
+      <DraggableFlatList
         data={cards}
         keyExtractor={(c) => c.id}
         renderItem={renderCard}
+        onDragEnd={({ data }) => reorderCardsInDeck(deckId, data)}
         contentContainerStyle={cards.length === 0 ? styles.emptyContainer : styles.listContent}
         ListEmptyComponent={
           <View style={styles.empty}>
@@ -361,6 +375,13 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
     backgroundColor: '#EEF2FF',
   },
+  cardRowActive: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 6,
+  },
   checkbox: {
     width: 22,
     height: 22,
@@ -376,6 +397,12 @@ const styles = StyleSheet.create({
   term: { fontSize: 16, fontWeight: '700', color: colors.text },
   translation: { marginTop: 2, fontSize: 14, color: colors.textMuted },
   statusDot: { width: 12, height: 12, borderRadius: 6 },
+  dragHandle: {
+    marginLeft: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xs,
+  },
+  dragHandleText: { fontSize: 18, color: colors.textMuted },
   fab: {
     position: 'absolute',
     right: spacing.lg,

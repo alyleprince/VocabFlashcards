@@ -25,6 +25,7 @@ interface VocabContextValue {
   addDeck: (name: string, description?: string) => Deck;
   updateDeck: (deckId: string, updates: Partial<Pick<Deck, 'name' | 'description'>>) => void;
   deleteDeck: (deckId: string) => void;
+  reorderDecks: (newOrder: Deck[]) => void;
   addCard: (deckId: string, term: string, translation: string, notes?: string) => Card;
   updateCard: (
     cardId: string,
@@ -35,6 +36,7 @@ interface VocabContextValue {
   markCard: (cardId: string, correct: boolean) => void;
   copyCardsToDeck: (cardIds: string[], targetDeckId: string) => void;
   moveCardsToDeck: (cardIds: string[], targetDeckId: string) => void;
+  reorderCardsInDeck: (deckId: string, newOrder: Card[]) => void;
   getCardsForDeck: (deckId: string) => Card[];
   getIncorrectCardsForDeck: (deckId: string) => Card[];
   getDeckStats: (deckId: string) => DeckStats;
@@ -87,6 +89,10 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
   const deleteDeck = useCallback((deckId: string) => {
     setDecks((prev) => prev.filter((d) => d.id !== deckId));
     setCards((prev) => prev.filter((c) => c.deckId !== deckId));
+  }, []);
+
+  const reorderDecks = useCallback((newOrder: Deck[]) => {
+    setDecks(newOrder);
   }, []);
 
   const addCard = useCallback(
@@ -156,6 +162,15 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
     setCards((prev) =>
       prev.map((c) => (idSet.has(c.id) ? { ...c, deckId: targetDeckId } : c))
     );
+  }, []);
+
+  // Replaces this deck's cards with newOrder (in the given order), leaving
+  // every other deck's cards where they were.
+  const reorderCardsInDeck = useCallback((deckId: string, newOrder: Card[]) => {
+    setCards((prev) => {
+      const otherCards = prev.filter((c) => c.deckId !== deckId);
+      return [...otherCards, ...newOrder];
+    });
   }, []);
 
   const getCardsForDeck = useCallback(
@@ -254,6 +269,7 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
       addDeck,
       updateDeck,
       deleteDeck,
+      reorderDecks,
       addCard,
       updateCard,
       deleteCard,
@@ -261,6 +277,7 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
       markCard,
       copyCardsToDeck,
       moveCardsToDeck,
+      reorderCardsInDeck,
       getCardsForDeck,
       getIncorrectCardsForDeck,
       getDeckStats,
@@ -273,6 +290,7 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
       addDeck,
       updateDeck,
       deleteDeck,
+      reorderDecks,
       addCard,
       updateCard,
       deleteCard,
@@ -280,6 +298,7 @@ export function VocabProvider({ children }: { children: React.ReactNode }) {
       markCard,
       copyCardsToDeck,
       moveCardsToDeck,
+      reorderCardsInDeck,
       getCardsForDeck,
       getIncorrectCardsForDeck,
       getDeckStats,
